@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: myapp
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+
+  backend:
+    build: ./apps/backend
+    command: npm run start:dev
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/myapp
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+    volumes:
+      - ./apps/backend:/app
+      - /app/node_modules  # prevent overwriting node_modules
+
+  frontend:
+    build: ./apps/frontend
+    command: npm run dev
+    ports:
+      - "3001:3001"
+    depends_on:
+      - backend
+    environment:
+      NEXT_PUBLIC_API_URL: http://backend:3000
+    volumes:
+      - ./apps/frontend:/app
+      - /app/node_modules  # prevent overwriting node_modules
+
+volumes:
+  dbdata:
